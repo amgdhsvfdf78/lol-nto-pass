@@ -172,21 +172,6 @@ fun RequestDetailsScreen(
                 Text(d.fullName, Modifier.testTag(TestIds.DETAILS_NAME))
                 Text(d.phone, Modifier.testTag(TestIds.DETAILS_PHONE))
 
-                Text(
-                    d.id.toString(),
-                    Modifier.testTag(TestIds.DETAILS_ID)
-                )
-
-                Text(
-                    d.fullName,
-                    Modifier.testTag(TestIds.DETAILS_NAME)
-                )
-
-                Text(
-                    d.phone,
-                    Modifier.testTag(TestIds.DETAILS_PHONE)
-                )
-
                 if (!d.organization.isNullOrBlank()) {
                     Text(
                         d.organization,

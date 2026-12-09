@@ -1,4 +1,5 @@
 package ru.nto.guestmanagement.mobile.ui.form
+import android.R.attr.enabled
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -104,27 +105,26 @@ fun RequestFormScreen(
         errors["date"] = "Введите существующую дату в формате ДД.ММ.ГГГГ"
     }
 
-    if (day != null) {
-        if (startTime == null) {
-            errors["validFrom"] = "Введите время в формате ЧЧ:ММ"
-        } else if (
-            start != null &&
-            start.isBefore(container.timeProvider.now())
-        ) {
-            errors["validFrom"] =
-                "Начало не может быть раньше текущего времени"
-        }
+    if (startTime == null) {
+        errors["validFrom"] = "Введите время в формате ЧЧ:ММ"
+    } else if (
+        day != null &&
+        start != null &&
+        start.isBefore(container.timeProvider.now())
+    ) {
+        errors["validFrom"] =
+            "Начало не может быть раньше текущего времени"
+    }
 
-        if (endTime == null) {
-            errors["validTo"] = "Введите время в формате ЧЧ:ММ"
-        } else if (
-            start != null &&
-            end != null &&
-            !end.isAfter(start)
-        ) {
-            errors["validTo"] =
-                "Окончание должно быть позже начала в тот же день"
-        }
+    if (endTime == null) {
+        errors["validTo"] = "Введите время в формате ЧЧ:ММ"
+    } else if (
+        start != null &&
+        end != null &&
+        !end.isAfter(start)
+    ) {
+        errors["validTo"] =
+            "Окончание должно быть позже начала в тот же день"
     }
 
     fun edit(key: String, change: () -> Unit) {
@@ -249,56 +249,62 @@ fun RequestFormScreen(
                 loading = true
 
                 scope.launch {
-                    val code = container.session.current()
+                    try {
+                        val code = container.session.current()
 
-                    val body = CreateRequestBody(
-                        cleanName,
-                        cleanPhone,
-                        cleanOrg.ifEmpty { null },
-                        cleanPurpose,
-                        start!!.toApi(),
-                        end!!.toApi()
-                    )
+                        val body = CreateRequestBody(
+                            cleanName,
+                            cleanPhone,
+                            cleanOrg.ifEmpty { null },
+                            cleanPurpose,
+                            start!!.toApi(),
+                            end!!.toApi()
+                        )
 
-                    val result = if (code == null) {
-                        ApiResult.Unauthorized
-                    } else {
-                        api.create(code, body)
+                        val result = if (code == null) {
+                            ApiResult.Unauthorized
+                        } else {
+                            api.create(code, body)
+                        }
+
+                        when (result) {
+                            is ApiResult.Success -> onCreated()
+
+                            ApiResult.Unauthorized -> {
+                                container.session.clear()
+                                onSessionExpired()
+                            }
+
+                            is ApiResult.FieldErrors -> {
+                                serverErrors = result.errors
+                            }
+
+                            is ApiResult.Conflict -> {
+                                commonError =
+                                    "На это время уже есть заявка для указанного телефона"
+                            }
+
+                            ApiResult.Network -> {
+                                commonError =
+                                    "Нет связи с сервером. Проверьте подключение и повторите отправку"
+                            }
+
+                            is ApiResult.Failure -> {
+                                commonError =
+                                    result.message ?: "Не удалось отправить заявку"
+                            }
+
+                            else -> {
+                                commonError = "Не удалось отправить заявку"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        commonError = "Не удалось отправить заявку"
+                    } finally {
+                        loading = false
                     }
-
-                    when (result) {
-                        is ApiResult.Success -> onCreated()
-
-                        ApiResult.Unauthorized -> {
-                            container.session.clear()
-                            onSessionExpired()
-                        }
-
-                        is ApiResult.FieldErrors -> {
-                            serverErrors = result.errors
-                        }
-
-                        is ApiResult.Conflict -> {
-                            commonError =
-                                "На это время уже есть заявка для указанного телефона"
-                        }
-
-                        ApiResult.Network -> {
-                            commonError =
-                                "Нет связи с сервером. Проверьте подключение и повторите отправку"
-                        }
-
-                        is ApiResult.Failure -> {
-                            commonError =
-                                result.message ?: "Не удалось отправить заявку"
-                        }
-
-                        else -> {
-                            commonError = "Не удалось отправить заявку"
-                        }
-                    }
-
-                    loading = false
                 }
             },
             enabled = !loading,
