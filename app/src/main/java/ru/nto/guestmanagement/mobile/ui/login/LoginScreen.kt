@@ -28,8 +28,6 @@ import ru.nto.guestmanagement.mobile.data.RequestsApi
 import ru.nto.guestmanagement.mobile.di.AppContainer
 import ru.nto.guestmanagement.mobile.ui.TestIds
 
-@Composable
-fun LoginScreen(container: AppContainer, sessionExpired: Boolean, onLoggedIn: () -> Unit) {
     @Composable
     fun LoginScreen(
         container: AppContainer,
@@ -132,4 +130,4 @@ fun LoginScreen(container: AppContainer, sessionExpired: Boolean, onLoggedIn: ()
             }
         }
     }
-}
+
