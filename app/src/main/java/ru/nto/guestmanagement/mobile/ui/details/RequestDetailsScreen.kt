@@ -176,9 +176,9 @@ fun RequestDetailsScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("ID: ${d.id}", Modifier.testTag(TestIds.DETAILS_ID))
-                Text("ФИО: ${d.fullName}", Modifier.testTag(TestIds.DETAILS_NAME))
-                Text("Телефон: ${d.phone}", Modifier.testTag(TestIds.DETAILS_PHONE))
+                Text(d.id.toString(), Modifier.testTag(TestIds.DETAILS_ID))
+                Text(d.fullName, Modifier.testTag(TestIds.DETAILS_NAME))
+                Text(d.phone, Modifier.testTag(TestIds.DETAILS_PHONE))
 
                 if (!d.organization.isNullOrBlank()) {
                     Text(
@@ -271,7 +271,7 @@ fun RequestDetailsScreen(
                                 }
 
                                 is ApiResult.Conflict -> {
-                                    conflictMessage = true
+                                    cancelError = "Заявка уже рассмотрена"
                                     load()
                                 }
 
