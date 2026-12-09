@@ -8,14 +8,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import ru.nto.guestmanagement.mobile.data.*
-import ru.nto.guestmanagement.mobile.ui.TestIds
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import ru.nto.guestmanagement.mobile.data.*
 import ru.nto.guestmanagement.mobile.di.AppContainer
+import ru.nto.guestmanagement.mobile.ui.TestIds
 import ru.nto.guestmanagement.mobile.ui.common.StatusLabel
 import ru.nto.guestmanagement.mobile.ui.refresh.RefreshGate
 import ru.nto.guestmanagement.mobile.ui.refresh.ResumeEffect
@@ -40,57 +40,104 @@ fun RequestListScreen(
     var error by remember { mutableStateOf("") }
     var offline by remember { mutableStateOf(false) }
 
+    var loadVersion by remember { mutableStateOf(0) }
+
     fun load() {
         if (loading) return
 
-        gate.launch(scope) {
+        val version = loadVersion + 1
+        loadVersion = version
+
+        val job = gate.launch(scope) {
             loading = true
 
-            val code = container.session.current()
-            val result = if (code == null) {
-                ApiResult.Unauthorized
-            } else {
-                api.list(code, filter)
-            }
+            try {
+                val code = container.session.current()
 
-            when (result) {
-                is ApiResult.Success -> {
-                    items = result.value
-                    loaded = true
+                val result = if (code == null) {
+                    ApiResult.Unauthorized
+                } else {
+                    api.list(code, filter)
+                }
+
+                when (result) {
+                    is ApiResult.Success -> {
+                        items = result.value
+                        loaded = true
+                        error = ""
+                        offline = false
+                    }
+
+                    ApiResult.Unauthorized -> {
+                        container.session.clear()
+                        onSessionExpired()
+                    }
+
+                    ApiResult.Network -> {
+                        if (loaded) {
+                            offline = true
+                            error = ""
+                        } else {
+                            offline = false
+                            error = "Не удалось загрузить заявки"
+                        }
+                    }
+
+                    is ApiResult.Failure -> {
+                        if (loaded) {
+                            offline = true
+                            error = ""
+                        } else {
+                            offline = false
+                            error = result.message ?: "Не удалось загрузить заявки"
+                        }
+                    }
+
+                    else -> {
+                        if (loaded) {
+                            offline = true
+                            error = ""
+                        } else {
+                            offline = false
+                            error = "Не удалось загрузить заявки"
+                        }
+                    }
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                if (loaded) {
+                    offline = true
                     error = ""
+                } else {
                     offline = false
+                    error = "Не удалось загрузить заявки"
                 }
 
-                ApiResult.Unauthorized -> {
-                    container.session.clear()
-                    onSessionExpired()
-                }
-
-                ApiResult.Network -> {
-                    if (loaded) offline = true
-                    else error = "Не удалось загрузить заявки"
-                }
-
-                is ApiResult.Failure -> {
-                    if (loaded) offline = true
-                    else error = result.message ?: "Не удалось загрузить заявки"
-                }
-
-                else -> {
-                    if (loaded) offline = true
-                    else error = "Не удалось загрузить заявки"
+            } finally {
+                if (loadVersion == version) {
+                    loading = false
                 }
             }
+        }
 
-            loading = false
+        if (job == null && loadVersion == version) {
+            loadVersion--
         }
     }
 
-    ResumeEffect { load() }
+    ResumeEffect {
+        load()
+    }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp)
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp)
     ) {
+
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -139,13 +186,16 @@ fun RequestListScreen(
                     selected = filter == status,
                     onClick = {
                         if (filter != status) {
+                            loadVersion++
                             gate.cancel()
                             loading = false
                             filter = status
                             load()
                         }
                     },
-                    label = { Text(pair.first) },
+                    label = {
+                        Text(pair.first)
+                    },
                     modifier = Modifier.testTag(pair.second)
                 )
             }
@@ -178,7 +228,9 @@ fun RequestListScreen(
         }
 
         if (!loaded && loading) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth()
+            )
         }
 
         if (loaded && items.isEmpty() && error.isEmpty()) {
@@ -192,6 +244,7 @@ fun RequestListScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(items) { index, item ->
+
                 Card(
                     Modifier
                         .fillMaxWidth()
@@ -200,7 +253,7 @@ fun RequestListScreen(
                                 onOpenDetails(item.id)
                             }
                         }
-                        .semantics{
+                        .semantics {
                             onClick {
                                 onOpenDetails(item.id)
                                 true
@@ -208,7 +261,11 @@ fun RequestListScreen(
                         }
                         .testTag(TestIds.requestsPos(index))
                 ) {
-                    Column(Modifier.padding(12.dp)) {
+
+                    Column(
+                        Modifier.padding(12.dp)
+                    ) {
+
                         Text(
                             item.fullName,
                             Modifier.testTag(TestIds.REQUEST_NAME),
@@ -225,11 +282,13 @@ fun RequestListScreen(
                             Modifier.testTag(TestIds.REQUEST_TIME)
                         )
 
-                        StatusLabel(item.status, TestIds.REQUEST_STATUS)
+                        StatusLabel(
+                            item.status,
+                            TestIds.REQUEST_STATUS
+                        )
                     }
                 }
             }
         }
     }
 }
-

@@ -31,7 +31,6 @@ fun RequestDetailsScreen(
     var error by remember { mutableStateOf("") }
     var offline by remember { mutableStateOf(false) }
     var cancelError by remember { mutableStateOf("") }
-    var conflictMessage by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
 
@@ -154,13 +153,6 @@ fun RequestDetailsScreen(
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        if (conflictMessage) {
-            Text(
-                "Заявка уже рассмотрена",
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
         if (cancelError.isNotEmpty()) {
             Text(
                 cancelError,
@@ -180,25 +172,40 @@ fun RequestDetailsScreen(
                 Text(d.fullName, Modifier.testTag(TestIds.DETAILS_NAME))
                 Text(d.phone, Modifier.testTag(TestIds.DETAILS_PHONE))
 
+                Text(
+                    d.id.toString(),
+                    Modifier.testTag(TestIds.DETAILS_ID)
+                )
+
+                Text(
+                    d.fullName,
+                    Modifier.testTag(TestIds.DETAILS_NAME)
+                )
+
+                Text(
+                    d.phone,
+                    Modifier.testTag(TestIds.DETAILS_PHONE)
+                )
+
                 if (!d.organization.isNullOrBlank()) {
                     Text(
-                        "Организация: ${d.organization}",
+                        d.organization,
                         Modifier.testTag(TestIds.DETAILS_ORGANIZATION)
                     )
                 }
 
                 Text(
-                    "Цель: ${d.purpose}",
+                    d.purpose,
                     Modifier.testTag(TestIds.DETAILS_PURPOSE)
                 )
 
                 Text(
-                    "Начало: ${formatDateTime(d.validFrom)}",
+                    formatDateTime(d.validFrom),
                     Modifier.testTag(TestIds.DETAILS_VALID_FROM)
                 )
 
                 Text(
-                    "Окончание: ${formatDateTime(d.validTo)}",
+                    formatDateTime(d.validTo),
                     Modifier.testTag(TestIds.DETAILS_VALID_TO)
                 )
 
@@ -210,12 +217,12 @@ fun RequestDetailsScreen(
                 }
 
                 Text(
-                    "Создана: ${formatDateTime(d.createdAt)}",
+                    formatDateTime(d.createdAt),
                     Modifier.testTag(TestIds.DETAILS_CREATED_AT)
                 )
 
                 Text(
-                    "Изменена: ${formatDateTime(d.updatedAt)}",
+                    formatDateTime(d.updatedAt),
                     Modifier.testTag(TestIds.DETAILS_UPDATED_AT)
                 )
 
@@ -224,7 +231,7 @@ fun RequestDetailsScreen(
                     !d.comment.isNullOrBlank()
                 ) {
                     Text(
-                        "Комментарий охраны: ${d.comment}",
+                        d.comment,
                         Modifier.testTag(TestIds.DETAILS_COMMENT)
                     )
                 }
@@ -262,7 +269,6 @@ fun RequestDetailsScreen(
                                 is ApiResult.Success -> {
                                     details = result.value
                                     cancelError = ""
-                                    conflictMessage = false
                                 }
 
                                 ApiResult.Unauthorized -> {

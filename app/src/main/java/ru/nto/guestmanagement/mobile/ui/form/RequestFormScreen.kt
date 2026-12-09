@@ -104,20 +104,27 @@ fun RequestFormScreen(
         errors["date"] = "Введите существующую дату в формате ДД.ММ.ГГГГ"
     }
 
-    if (start == null) {
-        errors["validFrom"] = "Введите время в формате ЧЧ:ММ"
-    } else if (start.isBefore(container.timeProvider.now())) {
-        errors["validFrom"] = "Начало не может быть раньше текущего времени"
-    }
+    if (day != null) {
+        if (startTime == null) {
+            errors["validFrom"] = "Введите время в формате ЧЧ:ММ"
+        } else if (
+            start != null &&
+            start.isBefore(container.timeProvider.now())
+        ) {
+            errors["validFrom"] =
+                "Начало не может быть раньше текущего времени"
+        }
 
-    if (end == null) {
-        errors["validTo"] = "Введите время в формате ЧЧ:ММ"
-    } else if (
-        start != null &&
-        (!end.isAfter(start) || end.toLocalDate() != start.toLocalDate())
-    ) {
-        errors["validTo"] =
-            "Окончание должно быть позже начала в тот же день"
+        if (endTime == null) {
+            errors["validTo"] = "Введите время в формате ЧЧ:ММ"
+        } else if (
+            start != null &&
+            end != null &&
+            !end.isAfter(start)
+        ) {
+            errors["validTo"] =
+                "Окончание должно быть позже начала в тот же день"
+        }
     }
 
     fun edit(key: String, change: () -> Unit) {

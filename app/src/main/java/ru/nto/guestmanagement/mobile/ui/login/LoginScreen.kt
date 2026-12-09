@@ -91,28 +91,42 @@ import ru.nto.guestmanagement.mobile.ui.TestIds
 
             Button(
                 onClick = {
+                    if (!valid || loading) return@Button
+
                     error = ""
                     loading = true
 
                     scope.launch {
-                        when (val result = api.auth(code)) {
-                            is ApiResult.Success -> {
-                                container.session.save(code)
-                                onLoggedIn()
-                            }
+                        try {
+                            when (val result = api.auth(code)) {
+                                is ApiResult.Success -> {
+                                    container.session.save(code)
+                                    onLoggedIn()
+                                }
 
-                            else -> {
-                                error = when (result) {
-                                    ApiResult.Unauthorized -> "Неверный код сотрудника"
-                                    ApiResult.Network -> "Нет связи с сервером"
-                                    is ApiResult.Failure ->
-                                        result.message ?: "Не удалось войти"
-                                    else -> "Не удалось войти"
+                                ApiResult.Unauthorized -> {
+                                    error = "Неверный код сотрудника"
+                                }
+
+                                ApiResult.Network -> {
+                                    error = "Нет связи с сервером"
+                                }
+
+                                is ApiResult.Failure -> {
+                                    error = result.message ?: "Не удалось войти"
+                                }
+
+                                else -> {
+                                    error = "Не удалось войти"
                                 }
                             }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            error = "Не удалось выполнить вход"
+                        } finally {
+                            loading = false
                         }
-
-                        loading = false
                     }
                 },
                 enabled = valid && !loading,
